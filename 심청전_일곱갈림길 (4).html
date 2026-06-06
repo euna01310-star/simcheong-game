@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>심청이의 일곱 갈림길</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700&family=Hahmlet:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;}
+
+#game{
+  width:100vw;height:100vh;
+  position:relative;
+  font-family:'Noto Serif KR',serif;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+  cursor:pointer;user-select:none;
+}
+
+/* ── BG LAYER ── */
+#bg{position:absolute;inset:0;transition:opacity .8s;}
+#bg svg{width:100%;height:100%;position:absolute;inset:0;}
+#bg canvas{position:absolute;inset:0;width:100%;height:100%;}
+
+/* ── PARTICLE LAYER ── */
+#ptl{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.pt{position:absolute;border-radius:50%;pointer-events:none;}
+
+/* ── TOP BAR ── */
+#topbar{
+  position:relative;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 20px;
+  background:rgba(0,0,0,.55);
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+#game-title{font-family:'Hahmlet',serif;font-size:15px;color:#e8d5a3;letter-spacing:2px;}
+#scene-label{font-size:12px;color:rgba(255,255,255,.55);letter-spacing:1px;
+  background:rgba(255,255,255,.1);padding:4px 14px;border-radius:20px;}
+#btn-restart{font-family:'Noto Serif KR',serif;font-size:12px;color:rgba(255,255,255,.45);
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+  border-radius:20px;padding:4px 14px;cursor:pointer;transition:.2s;}
+#btn-restart:hover{color:#fff;background:rgba(255,255,255,.15);}
+
+/* ── STAGE (middle) ── */
+#stage{position:relative;flex:1;display:flex;align-items:flex-end;overflow:hidden;}
+
+/* ── CHARACTER ── */
+#char-wrap{
+  position:absolute;bottom:140px;left:48px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  z-index:10;
+  animation:charIn .5s ease both;
+}
+@keyframes charIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+#char-svg{width:110px;height:auto;filter:drop-shadow(0 0 18px rgba(180,220,255,.4));}
+#char-name{font-size:11px;color:rgba(255,255,255,.7);background:rgba(0,0,0,.5);
+  padding:2px 10px;border-radius:10px;letter-spacing:1px;}
+
+/* ── DIALOGUE BOX ── */
+#dialogue{
+  position:relative;z-index:15;
+  width:100%;
+  background:rgba(5,8,20,.82);
+  border-top:1px solid rgba(255,255,255,.12);
+  padding:22px 200px 22px 180px;
+  min-height:130px;
+  display:flex;flex-direction:column;justify-content:center;gap:8px;
+  backdrop-filter:blur(8px);
+}
+#dlg-text{
+  font-size:15.5px;line-height:1.85;color:#e8e0d0;
+  font-weight:300;letter-spacing:.3px;
+}
+#dlg-continue{
+  align-self:flex-end;font-size:11px;color:rgba(255,255,255,.35);
+  animation:blink 1.2s infinite;letter-spacing:1px;
+}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:.9}}
+
+/* ── CHOICES ── */
+#choices{
+  position:absolute;
+  bottom:135px;right:40px;
+  z-index:20;
+  display:flex;flex-direction:column;gap:10px;
+  max-width:480px;width:46%;
+}
+.choice-btn{
+  font-family:'Noto Serif KR',serif;
+  font-size:13.5px;line-height:1.6;
+  color:#e8ddc8;
+  background:rgba(10,18,40,.75);
+  border:1px solid rgba(180,200,255,.25);
+  border-radius:8px;
+  padding:12px 18px;
+  text-align:left;
+  cursor:pointer;
+  transition:all .22s;
+  backdrop-filter:blur(6px);
+  animation:choiceIn .35s ease both;
+}
+.choice-btn:hover{
+  background:rgba(80,120,200,.35);
+  border-color:rgba(180,210,255,.6);
+  color:#fff;transform:translateX(4px);
+}
+@keyframes choiceIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── FINAL BUTTONS ── */
+#final-btns{
+  position:absolute;
+  bottom:150px;right:40px;
+  z-index:30;
+  display:flex;gap:14px;
+  animation:choiceIn .4s ease both;
+}
+#final-btns button{
+  font-family:'Noto Serif KR',serif;
+  font-size:13px;letter-spacing:.5px;
+  border-radius:24px;padding:11px 28px;
+  cursor:pointer;transition:all .2s;
+  backdrop-filter:blur(6px);
+}
+#btn-again{
+  color:#c8d8ff;
+  background:rgba(60,100,200,.2);
+  border:1px solid rgba(180,200,255,.4);
+}
+#btn-again:hover{background:rgba(60,100,200,.4);color:#fff;}
+#btn-quit{
+  color:rgba(255,255,255,.5);
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.18);
+}
+#btn-quit:hover{color:#fff;background:rgba(255,255,255,.15);}
+
+.hidden{display:none!important;}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="bg"></div>
+  <div id="ptl"></div>
+
+  <div id="topbar">
+    <div id="game-title">심청이의 일곱 갈림길</div>
+    <div id="scene-label">도입부</div>
+    <button id="btn-restart">처음부터</button>
+  </div>
+
+  <div id="stage">
+    <div id="char-wrap">
+      <svg id="char-svg" viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="char-name">심청</div>
+    </div>
+  </div>
+
+  <div id="dialogue">
+    <div id="dlg-text"></div>
+    <div id="dlg-continue">▼ 클릭하여 계속</div>
+  </div>
+
+  <div id="choices" class="hidden"></div>
+
+  <div id="final-btns" class="hidden">
+    <button id="btn-again">↺ 다시 처음부터</button>
+    <button id="btn-quit">✕ 끝내기</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CHARACTER SVG DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const CHARS = {
+  심청: {
+    name:'심청',
+    svg:`<svg viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- glow -->
+      <ellipse cx="55" cy="100" rx="38" ry="70" fill="rgba(160,200,255,0.08)"/>
+      <!-- 치마 (hanbok skirt) -->
+      <path d="M28 110 Q20 160 18 195 Q55 205 92 195 Q90 160 82 110 Z" fill="#c8d8f0" stroke="#a0b8d8" stroke-width="1"/>
+      <path d="M35 120 Q55 130 75 120" stroke="#a0b8d8" stroke-width="0.8" fill="none"/>
+      <!-- 저고리 (top) -->
+      <rect x="36" y="78" width="38" height="34" rx="6" fill="#f5ede0" stroke="#d4c4a8" stroke-width="1"/>
+      <!-- 고름 (ribbon) -->
+      <path d="M52 88 Q50 96 46 100 M52 88 Q54 96 60 98" stroke="#e87878" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <!-- neck -->
+      <rect x="49" y="66" width="12" height="16" rx="5" fill="#f5e8d5"/>
+      <!-- head -->
+      <ellipse cx="55" cy="54" rx="20" ry="22" fill="#f5e8d5" stroke="#e0cdb0" stroke-width="1"/>
+      <!-- hair top -->
+      <path d="M35 52 Q36 30 55 28 Q74 30 75 52" fill="#2a1a0a"/>
+      <!-- bun -->
+      <ellipse cx="55" cy="29" rx="10" ry="6" fill="#2a1a0a"/>
+      <!-- hairpin -->
+      <line x1="49" y1="27" x2="61" y2="27" stroke="#c8a060" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="49" cy="27" r="2" fill="#e8c070"/>
+      <!-- eyes -->
+      <ellipse cx="48" cy="56" rx="3.5" ry="2.5" fill="#2a1a0a"/>
+      <ellipse cx="62" cy="56" rx="3.5" ry="2.5" fill="#2a1a0a"/>
+      <circle cx="49" cy="55" r="1" fill="#fff" opacity=".6"/>
+      <circle cx="63" cy="55" r="1" fill="#fff" opacity=".6"/>
+      <!-- eyebrows -->
+      <path d="M44 51 Q48 49 52 51" stroke="#3a2010" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <path d="M58 51 Q62 49 66 51" stroke="#3a2010" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <!-- nose -->
+      <path d="M54 60 Q55 63 56 60" stroke="#c8a880" stroke-width="1" fill="none"/>
+      <!-- mouth -->
+      <path d="M50 66 Q55 69 60 66" stroke="#d08080" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <!-- hands -->
+      <ellipse cx="33" cy="108" rx="6" ry="4" fill="#f5e8d5"/>
+      <ellipse cx="77" cy="108" rx="6" ry="4" fill="#f5e8d5"/>
+    </svg>`,
+    color:'#a0c0ff'
+  },
+  아버지: {
+    name:'심학규 (아버지)',
+    svg:`<svg viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- 도포 (outer robe) -->
+      <path d="M22 95 Q15 150 12 195 Q55 205 98 195 Q95 150 88 95 Z" fill="#3a4a5a" stroke="#2a3a4a" stroke-width="1"/>
+      <path d="M22 95 L38 85 L55 90 L72 85 L88 95" fill="#3a4a5a" stroke="#4a5a6a" stroke-width="1"/>
+      <!-- inner -->
+      <rect x="38" y="80" width="34" height="16" rx="4" fill="#d0c8b0"/>
+      <!-- neck -->
+      <rect x="49" y="65" width="12" height="18" rx="5" fill="#e8d8b8"/>
+      <!-- head -->
+      <ellipse cx="55" cy="52" rx="21" ry="23" fill="#e8d8b8" stroke="#d0c0a0" stroke-width="1"/>
+      <!-- hair (grey) -->
+      <path d="M34 50 Q35 28 55 26 Q75 28 76 50" fill="#888"/>
+      <!-- 갓 (hat) -->
+      <ellipse cx="55" cy="30" rx="22" ry="5" fill="#222"/>
+      <rect x="44" y="20" width="22" height="12" rx="3" fill="#333"/>
+      <!-- 갓끈 -->
+      <line x1="34" y1="32" x2="55" y2="38" stroke="#888" stroke-width="0.8"/>
+      <line x1="76" y1="32" x2="55" y2="38" stroke="#888" stroke-width="0.8"/>
+      <!-- closed eyes (blind) -->
+      <path d="M44 54 Q48 57 52 54" stroke="#a08060" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M58 54 Q62 57 66 54" stroke="#a08060" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <!-- eyebrows (bushy) -->
+      <path d="M43 49 Q48 47 53 49" stroke="#555" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M57 49 Q62 47 67 49" stroke="#555" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <!-- nose -->
+      <path d="M53 59 Q55 63 57 59" stroke="#c0a878" stroke-width="1" fill="none"/>
+      <!-- beard -->
+      <path d="M42 68 Q48 78 55 80 Q62 78 68 68" stroke="#aaa" stroke-width="1.5" fill="none"/>
+      <path d="M46 72 Q55 85 64 72" stroke="#aaa" stroke-width="1" fill="none"/>
+      <!-- mouth -->
+      <path d="M50 66 Q55 68 60 66" stroke="#c0a878" stroke-width="1" fill="none"/>
+      <!-- staff -->
+      <line x1="85" y1="90" x2="90" y2="198" stroke="#6a4a2a" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="87" cy="89" rx="5" ry="4" fill="#8a6a3a"/>
+    </svg>`,
+    color:'#d4c090'
+  },
+  장승상부인: {
+    name:'장승상 부인',
+    svg:`<svg viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- skirt -->
+      <path d="M26 112 Q18 162 16 196 Q55 208 94 196 Q92 162 84 112 Z" fill="#7a3a6a" stroke="#5a2a4a" stroke-width="1"/>
+      <!-- top -->
+      <rect x="35" y="78" width="40" height="36" rx="6" fill="#e8d8c0" stroke="#c8b8a0" stroke-width="1"/>
+      <!-- decorative trim -->
+      <path d="M35 85 Q55 90 75 85" stroke="#9a6a9a" stroke-width="1.5" fill="none"/>
+      <!-- neck -->
+      <rect x="49" y="65" width="12" height="16" rx="5" fill="#f0e0c8"/>
+      <!-- head -->
+      <ellipse cx="55" cy="52" rx="20" ry="22" fill="#f0e0c8" stroke="#d8c8b0" stroke-width="1"/>
+      <!-- grey hair -->
+      <path d="M36 50 Q37 28 55 26 Q73 28 74 50" fill="#888"/>
+      <!-- binyeo (hair pin ornament) -->
+      <ellipse cx="55" cy="28" rx="12" ry="5" fill="#666"/>
+      <path d="M43 28 L67 28" stroke="#aaa" stroke-width="1.5"/>
+      <circle cx="43" cy="28" r="2.5" fill="#c8a060"/>
+      <circle cx="67" cy="28" r="2.5" fill="#c8a060"/>
+      <!-- eyes (kind) -->
+      <ellipse cx="47" cy="55" rx="3.5" ry="2.5" fill="#3a2010"/>
+      <ellipse cx="63" cy="55" rx="3.5" ry="2.5" fill="#3a2010"/>
+      <circle cx="48" cy="54" r="1" fill="#fff" opacity=".5"/>
+      <circle cx="64" cy="54" r="1" fill="#fff" opacity=".5"/>
+      <!-- crow's feet -->
+      <path d="M51 55 Q53 58 51 60" stroke="#c8a880" stroke-width=".7" fill="none"/>
+      <path d="M59 55 Q57 58 59 60" stroke="#c8a880" stroke-width=".7" fill="none"/>
+      <!-- eyebrows -->
+      <path d="M43 50 Q47 48 51 50" stroke="#555" stroke-width="1.2" fill="none"/>
+      <path d="M59 50 Q63 48 67 50" stroke="#555" stroke-width="1.2" fill="none"/>
+      <!-- nose -->
+      <path d="M53 60 Q55 63 57 60" stroke="#c8a880" stroke-width="1" fill="none"/>
+      <!-- smile -->
+      <path d="M49 67 Q55 71 61 67" stroke="#c08878" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    color:'#d4a8d4'
+  },
+  뱃사람: {
+    name:'남경 뱃사람',
+    svg:`<svg viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- pants -->
+      <rect x="30" y="120" width="22" height="75" rx="4" fill="#4a3a28"/>
+      <rect x="58" y="120" width="22" height="75" rx="4" fill="#4a3a28"/>
+      <!-- shirt -->
+      <rect x="28" y="78" width="54" height="46" rx="6" fill="#6a5a3a" stroke="#5a4a2a" stroke-width="1"/>
+      <!-- belt -->
+      <rect x="28" y="118" width="54" height="6" rx="2" fill="#3a2a18"/>
+      <!-- neck -->
+      <rect x="49" y="64" width="12" height="18" rx="5" fill="#e0c8a0"/>
+      <!-- head (tanned) -->
+      <ellipse cx="55" cy="52" rx="21" ry="23" fill="#d4a870" stroke="#b89050" stroke-width="1"/>
+      <!-- hair (topknot) -->
+      <path d="M34 48 Q35 26 55 24 Q75 26 76 48" fill="#1a0a00"/>
+      <ellipse cx="55" cy="26" rx="8" ry="5" fill="#1a0a00"/>
+      <!-- 망건 (headband) -->
+      <path d="M34 46 Q55 44 76 46" stroke="#3a2810" stroke-width="2.5" fill="none"/>
+      <!-- eyes (stern) -->
+      <ellipse cx="47" cy="55" rx="4" ry="3" fill="#1a0a00"/>
+      <ellipse cx="63" cy="55" rx="4" ry="3" fill="#1a0a00"/>
+      <!-- eyebrows (thick) -->
+      <path d="M43 49 Q47 46 51 49" stroke="#1a0a00" stroke-width="2" fill="none"/>
+      <path d="M59 49 Q63 46 67 49" stroke="#1a0a00" stroke-width="2" fill="none"/>
+      <!-- scar -->
+      <line x1="63" y1="51" x2="66" y2="58" stroke="#c09060" stroke-width="1"/>
+      <!-- nose -->
+      <path d="M53 60 Q55 64 57 60" stroke="#b09060" stroke-width="1.2" fill="none"/>
+      <!-- mouth (grim) -->
+      <path d="M49 67 Q55 67 61 67" stroke="#c09060" stroke-width="1.2" fill="none"/>
+      <!-- arms -->
+      <rect x="15" y="80" width="14" height="38" rx="6" fill="#6a5a3a"/>
+      <rect x="81" y="80" width="14" height="38" rx="6" fill="#6a5a3a"/>
+      <ellipse cx="22" cy="118" rx="7" ry="5" fill="#d4a870"/>
+      <ellipse cx="88" cy="118" rx="7" ry="5" fill="#d4a870"/>
+    </svg>`,
+    color:'#c8a060'
+  },
+  용왕: {
+    name:'용왕',
+    svg:`<svg viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- robe bottom (wave) -->
+      <path d="M20 105 Q30 140 20 175 Q35 190 55 192 Q75 190 90 175 Q80 140 90 105 Z" fill="#1a3a6a" stroke="#2a4a8a" stroke-width="1"/>
+      <!-- wave pattern on robe -->
+      <path d="M25 130 Q35 120 45 130 Q55 140 65 130 Q75 120 85 130" stroke="#4a7ab0" stroke-width="1.5" fill="none"/>
+      <path d="M22 150 Q32 140 42 150 Q52 160 62 150 Q72 140 82 150" stroke="#4a7ab0" stroke-width="1.5" fill="none"/>
+      <!-- upper robe -->
+      <rect x="28" y="76" width="54" height="32" rx="8" fill="#0a2a4a" stroke="#2a4a8a" stroke-width="1"/>
+      <!-- gold trim -->
+      <path d="M28 82 L82 82" stroke="#c8a030" stroke-width="1.5"/>
+      <path d="M28 100 L82 100" stroke="#c8a030" stroke-width="1"/>
+      <!-- dragon emblem -->
+      <circle cx="55" cy="91" r="8" fill="rgba(200,160,48,.2)" stroke="#c8a030" stroke-width="1"/>
+      <text x="55" y="95" text-anchor="middle" font-size="10" fill="#c8a030">龍</text>
+      <!-- neck -->
+      <rect x="49" y="62" width="12" height="17" rx="5" fill="#c8e8f0"/>
+      <!-- head (blue-tinted) -->
+      <ellipse cx="55" cy="49" rx="22" ry="24" fill="#c8e0f0" stroke="#a0c8e0" stroke-width="1"/>
+      <!-- crown -->
+      <path d="M33 38 L38 20 L45 32 L55 18 L65 32 L72 20 L77 38 Z" fill="#c8a030" stroke="#a87820" stroke-width="1"/>
+      <circle cx="55" cy="20" r="4" fill="#ff4444"/>
+      <circle cx="45" cy="32" r="3" fill="#4444ff"/>
+      <circle cx="65" cy="32" r="3" fill="#44bb44"/>
+      <!-- beard (long white) -->
+      <path d="M42 72 Q48 88 55 95 Q62 88 68 72" stroke="#fff" stroke-width="2" fill="rgba(255,255,255,.3)" stroke-linecap="round"/>
+      <path d="M46 78 Q55 98 64 78" stroke="#ddd" stroke-width="1" fill="none"/>
+      <!-- mustache -->
+      <path d="M44 66 Q50 69 55 67 Q60 69 66 66" stroke="#ccc" stroke-width="1.5" fill="none"/>
+      <!-- eyes (glowing) -->
+      <ellipse cx="47" cy="52" rx="4.5" ry="3.5" fill="#001a40"/>
+      <ellipse cx="63" cy="52" rx="4.5" ry="3.5" fill="#001a40"/>
+      <ellipse cx="47" cy="52" rx="2" ry="2" fill="#4488ff"/>
+      <ellipse cx="63" cy="52" rx="2" ry="2" fill="#4488ff"/>
+      <circle cx="48" cy="51" r="1" fill="#88ccff"/>
+      <circle cx="64" cy="51" r="1" fill="#88ccff"/>
+      <!-- eyebrows (majestic) -->
+      <path d="M42 46 Q47 43 52 46" stroke="#666" stroke-width="2" fill="none"/>
+      <path d="M58 46 Q63 43 68 46" stroke="#666" stroke-width="2" fill="none"/>
+      <!-- trident -->
+      <line x1="88" y1="55" x2="88" y2="195" stroke="#c8a030" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M80 60 L88 48 L96 60" stroke="#c8a030" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <line x1="82" y1="55" x2="82" y2="65" stroke="#c8a030" stroke-width="2"/>
+      <line x1="94" y1="55" x2="94" y2="65" stroke="#c8a030" stroke-width="2"/>
+    </svg>`,
+    color:'#88aaff'
+  },
+  곽씨부인: {
+    name:'곽씨 부인 (어머니)',
+    svg:`<svg viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- ghost glow -->
+      <ellipse cx="55" cy="100" rx="45" ry="75" fill="rgba(180,220,255,0.12)"/>
+      <!-- ethereal skirt (fading) -->
+      <path d="M28 110 Q20 155 22 200 Q55 210 88 200 Q90 155 82 110 Z" fill="rgba(200,220,255,0.45)"/>
+      <!-- top -->
+      <rect x="36" y="78" width="38" height="34" rx="6" fill="rgba(240,248,255,0.7)" stroke="rgba(180,220,255,0.8)" stroke-width="1"/>
+      <!-- neck -->
+      <rect x="49" y="65" width="12" height="16" rx="5" fill="rgba(245,240,255,0.8)"/>
+      <!-- head -->
+      <ellipse cx="55" cy="52" rx="20" ry="22" fill="rgba(248,244,255,0.9)" stroke="rgba(200,220,255,0.6)" stroke-width="1"/>
+      <!-- hair -->
+      <path d="M36 50 Q37 29 55 27 Q73 29 74 50" fill="rgba(40,30,60,0.7)"/>
+      <ellipse cx="55" cy="29" rx="11" ry="5" fill="rgba(40,30,60,0.7)"/>
+      <!-- soft glow on face -->
+      <ellipse cx="55" cy="52" rx="16" ry="18" fill="rgba(200,220,255,0.12)"/>
+      <!-- eyes (gentle tears) -->
+      <ellipse cx="48" cy="55" rx="3.5" ry="2.5" fill="rgba(60,40,80,0.7)"/>
+      <ellipse cx="62" cy="55" rx="3.5" ry="2.5" fill="rgba(60,40,80,0.7)"/>
+      <path d="M47 59 Q48 63 49 67" stroke="rgba(150,200,255,0.6)" stroke-width="1" fill="none"/>
+      <!-- eyebrows -->
+      <path d="M44 50 Q48 48 52 50" stroke="rgba(60,40,80,0.6)" stroke-width="1.2" fill="none"/>
+      <path d="M58 50 Q62 48 66 50" stroke="rgba(60,40,80,0.6)" stroke-width="1.2" fill="none"/>
+      <!-- smile (sad-warm) -->
+      <path d="M50 65 Q55 68 60 65" stroke="rgba(180,150,170,0.7)" stroke-width="1.2" fill="none"/>
+      <!-- floating orbs -->
+      <circle cx="20" cy="60" r="4" fill="rgba(180,220,255,0.3)" filter="url(#glow)"/>
+      <circle cx="90" cy="80" r="3" fill="rgba(180,220,255,0.25)"/>
+      <circle cx="25" cy="120" r="2" fill="rgba(180,220,255,0.2)"/>
+    </svg>`,
+    color:'#c0d8ff'
+  },
+  황제: {
+    name:'황제',
+    svg:`<svg viewBox="0 0 110 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- imperial robe -->
+      <path d="M18 100 Q14 155 12 196 Q55 208 98 196 Q106 155 92 100 Z" fill="#8a1010" stroke="#6a0808" stroke-width="1"/>
+      <!-- gold dragon pattern -->
+      <path d="M30 130 Q40 115 50 130 Q60 145 70 130 Q80 115 88 130" stroke="#c8a030" stroke-width="1.5" fill="none"/>
+      <path d="M25 155 Q38 138 50 155 Q62 172 75 155 Q83 138 90 155" stroke="#c8a030" stroke-width="1" fill="none"/>
+      <!-- upper robe -->
+      <rect x="26" y="76" width="58" height="28" rx="8" fill="#a01818" stroke="#c8a030" stroke-width="1.5"/>
+      <!-- collar -->
+      <path d="M40 76 L55 68 L70 76" fill="#c8a030"/>
+      <!-- neck -->
+      <rect x="49" y="62" width="12" height="17" rx="5" fill="#f0dcc8"/>
+      <!-- head -->
+      <ellipse cx="55" cy="50" rx="21" ry="23" fill="#f0dcc8" stroke="#d8c0a0" stroke-width="1"/>
+      <!-- imperial crown (면류관) -->
+      <rect x="34" y="32" width="42" height="12" rx="2" fill="#c8a030" stroke="#a07820" stroke-width="1"/>
+      <!-- crown board -->
+      <rect x="36" y="20" width="38" height="14" rx="2" fill="#c8a030"/>
+      <!-- tassels hanging from crown -->
+      <line x1="40" y1="44" x2="40" y2="56" stroke="#c8a030" stroke-width="1"/>
+      <line x1="48" y1="44" x2="48" y2="58" stroke="#c8a030" stroke-width="1"/>
+      <line x1="55" y1="44" x2="55" y2="60" stroke="#c8a030" stroke-width="1"/>
+      <line x1="62" y1="44" x2="62" y2="58" stroke="#c8a030" stroke-width="1"/>
+      <line x1="70" y1="44" x2="70" y2="56" stroke="#c8a030" stroke-width="1"/>
+      <!-- jewels on crown -->
+      <circle cx="43" cy="26" r="2.5" fill="#ff4444"/>
+      <circle cx="55" cy="24" r="3" fill="#4488ff"/>
+      <circle cx="67" cy="26" r="2.5" fill="#44cc44"/>
+      <!-- eyes (wise) -->
+      <ellipse cx="47" cy="53" rx="4" ry="3" fill="#1a0808"/>
+      <ellipse cx="63" cy="53" rx="4" ry="3" fill="#1a0808"/>
+      <circle cx="48" cy="52" r="1.2" fill="#fff" opacity=".5"/>
+      <circle cx="64" cy="52" r="1.2" fill="#fff" opacity=".5"/>
+      <!-- eyebrows -->
+      <path d="M43 47 Q47 44 51 47" stroke="#3a1808" stroke-width="1.5" fill="none"/>
+      <path d="M59 47 Q63 44 67 47" stroke="#3a1808" stroke-width="1.5" fill="none"/>
+      <!-- short beard -->
+      <path d="M45 68 Q55 74 65 68" stroke="#6a5040" stroke-width="1.5" fill="rgba(100,80,60,0.2)"/>
+      <!-- nose -->
+      <path d="M53 58 Q55 62 57 58" stroke="#c8a880" stroke-width="1" fill="none"/>
+      <!-- mouth -->
+      <path d="M50 66 Q55 69 60 66" stroke="#c09080" stroke-width="1.2" fill="none"/>
+      <!-- scepter -->
+      <line x1="88" y1="75" x2="88" y2="195" stroke="#c8a030" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="88" cy="73" r="7" fill="#c8a030" stroke="#a07820" stroke-width="1"/>
+      <circle cx="88" cy="73" r="4" fill="#ff4444"/>
+    </svg>`,
+    color:'#ffd080'
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+//  BACKGROUND DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const BG = {
+  도화동: {
+    particles: {color:'rgba(180,230,120,', size:[3,7], count:18, speed:[8,18]},
+    label:'황주 도화동',
+    render(el){
+      el.innerHTML = `<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#87ceeb"/>
+            <stop offset="60%" stop-color="#c8e8f0"/>
+            <stop offset="100%" stop-color="#d4e8a0"/>
+          </linearGradient>
+          <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5a8a3a"/>
+            <stop offset="100%" stop-color="#3a6a1a"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#sky)"/>
+        <!-- mountains -->
+        <path d="M0 400 Q150 200 300 350 Q450 200 600 380 Q750 220 900 360 Q1050 180 1200 350 L1200 700 L0 700Z" fill="url(#hill)" opacity=".7"/>
+        <path d="M0 450 Q200 300 400 420 Q600 300 800 430 Q1000 310 1200 420 L1200 700 L0 700Z" fill="#4a7a2a" opacity=".9"/>
+        <!-- ground -->
+        <rect x="0" y="580" width="1200" height="120" fill="#5a8a2a"/>
+        <!-- path -->
+        <path d="M400 700 Q500 600 560 580 Q620 560 700 700" fill="#c8a868" opacity=".8"/>
+        <!-- house -->
+        <rect x="800" y="480" width="140" height="100" fill="#d4a868"/>
+        <path d="M790 480 L870 420 L950 480Z" fill="#8a4a1a"/>
+        <rect x="840" y="530" width="30" height="50" fill="#6a3a0a"/>
+        <rect x="805" y="495" width="35" height="28" fill="#8ab0d0" opacity=".7"/>
+        <!-- fence -->
+        <line x1="750" y1="580" x2="950" y2="580" stroke="#8a6a3a" stroke-width="3"/>
+        <line x1="760" y1="565" x2="760" y2="590" stroke="#8a6a3a" stroke-width="3"/>
+        <line x1="790" y1="565" x2="790" y2="590" stroke="#8a6a3a" stroke-width="3"/>
+        <line x1="820" y1="565" x2="820" y2="590" stroke="#8a6a3a" stroke-width="3"/>
+        <!-- peach blossoms -->
+        ${Array.from({length:30},(_,i)=>{
+          const x=Math.random()*1200,y=300+Math.random()*250;
+          const r=Math.random()*3+2;
+          return `<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(255,150,180,${Math.random()*.6+.3})"/>`;
+        }).join('')}
+        <!-- floating petals -->
+        ${Array.from({length:20},(_,i)=>{
+          const x=Math.random()*1200,y=Math.random()*600;
+          return `<ellipse cx="${x}" cy="${y}" rx="3" ry="2" fill="rgba(255,170,200,.5)" transform="rotate(${Math.random()*360} ${x} ${y})"/>`;
+        }).join('')}
+        <!-- sun -->
+        <circle cx="200" cy="100" r="55" fill="#fff8a0" opacity=".9"/>
+        <circle cx="200" cy="100" r="42" fill="#ffe040"/>
+        <!-- clouds -->
+        <ellipse cx="450" cy="80" rx="80" ry="30" fill="rgba(255,255,255,.85)"/>
+        <ellipse cx="500" cy="70" rx="60" ry="25" fill="rgba(255,255,255,.85)"/>
+        <ellipse cx="900" cy="120" rx="70" ry="25" fill="rgba(255,255,255,.8)"/>
+      </svg>`;
+    }
+  },
+
+  장승상댁: {
+    particles: {color:'rgba(255,200,100,', size:[2,5], count:12, speed:[12,22]},
+    label:'장승상 댁',
+    render(el){
+      el.innerHTML = `<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="mansion-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4a3a6a"/>
+            <stop offset="100%" stop-color="#8a6a9a"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#mansion-sky)"/>
+        <!-- tile floor -->
+        ${Array.from({length:10},(_,i)=>Array.from({length:8},(_,j)=>`
+          <rect x="${i*130}" y="${500+j*25}" width="128" height="23" fill="${(i+j)%2===0?'rgba(180,160,120,.3)':'rgba(140,120,90,.3)'}" stroke="rgba(100,80,60,.3)" stroke-width=".5"/>
+        `).join('')).join('')}
+        <!-- grand hall columns -->
+        ${[100,350,600,850,1100].map(x=>`
+          <rect x="${x}" y="80" width="28" height="520" rx="4" fill="rgba(180,140,80,.7)" stroke="rgba(220,180,100,.4)" stroke-width="1"/>
+          <ellipse cx="${x+14}" cy="80" rx="20" ry="10" fill="rgba(220,180,100,.8)"/>
+          <rect x="${x-8}" y="590" width="44" height="12" rx="2" fill="rgba(160,120,70,.8)"/>
+        `).join('')}
+        <!-- ornate ceiling beam -->
+        <rect x="0" y="72" width="1200" height="20" fill="rgba(100,70,30,.8)"/>
+        <path d="M0 72 L1200 72" stroke="#c8a040" stroke-width="2"/>
+        <!-- lanterns -->
+        ${[200,450,700,950].map(x=>`
+          <line x1="${x}" y1="72" x2="${x}" y2="160" stroke="#8a6030" stroke-width="2"/>
+          <rect x="${x-12}" y="155" width="24" height="35" rx="4" fill="rgba(220,80,40,.7)"/>
+          <ellipse cx="${x}" cy="155" rx="13" ry="5" fill="rgba(180,60,30,.8)"/>
+          <ellipse cx="${x}" cy="190" rx="13" ry="5" fill="rgba(180,60,30,.8)"/>
+          <circle cx="${x}" cy="172" r="10" fill="rgba(255,200,80,.5)"/>
+        `).join('')}
+        <!-- folding screen (byeongpung) -->
+        <rect x="300" y="120" width="600" height="380" rx="4" fill="rgba(240,220,170,.15)" stroke="rgba(180,150,80,.5)" stroke-width="2"/>
+        <!-- screen painting: crane -->
+        <path d="M550 280 Q580 240 610 280 Q640 240 670 280" stroke="rgba(255,255,255,.4)" stroke-width="2" fill="none"/>
+        <circle cx="600" cy="230" r="18" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+        <!-- bamboo in screen -->
+        <line x1="480" y1="460" x2="480" y2="160" stroke="rgba(80,160,80,.4)" stroke-width="4"/>
+        <path d="M480 300 Q510 290 500 310" stroke="rgba(80,160,80,.4)" stroke-width="2" fill="none"/>
+        <path d="M480 350 Q450 340 460 360" stroke="rgba(80,160,80,.4)" stroke-width="2" fill="none"/>
+        <!-- floor glow -->
+        <ellipse cx="600" cy="680" rx="400" ry="60" fill="rgba(200,160,80,.1)"/>
+      </svg>`;
+    }
+  },
+
+  몽운사: {
+    particles: {color:'rgba(200,180,255,', size:[2,4], count:20, speed:[14,24]},
+    label:'몽운사',
+    render(el){
+      el.innerHTML = `<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="temple-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a0a2a"/>
+            <stop offset="50%" stop-color="#3a1a5a"/>
+            <stop offset="100%" stop-color="#5a2a7a"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#temple-sky)"/>
+        <!-- stars -->
+        ${Array.from({length:80},()=>{
+          const x=Math.random()*1200,y=Math.random()*400;
+          const r=Math.random()*1.5+.5;
+          const o=Math.random()*.7+.3;
+          return `<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(255,255,240,${o})"/>`;
+        }).join('')}
+        <!-- moon -->
+        <circle cx="950" cy="120" r="65" fill="rgba(255,248,200,.2)"/>
+        <circle cx="950" cy="120" r="55" fill="rgba(255,248,180,.9)"/>
+        <circle cx="970" cy="108" r="40" fill="rgba(255,248,200,.25)"/>
+        <!-- mountains -->
+        <path d="M0 500 Q200 300 400 450 Q600 280 800 430 Q1000 260 1200 420 L1200 700 L0 700Z" fill="#2a1a3a" opacity=".9"/>
+        <!-- temple silhouette -->
+        <rect x="400" y="300" width="400" height="280" fill="#1a0a2a"/>
+        <path d="M380 300 Q600 240 820 300 L820 320 Q600 260 380 320Z" fill="#2a1428"/>
+        <path d="M420 240 Q600 180 780 240 L780 260 Q600 200 420 260Z" fill="#2a1428"/>
+        <!-- temple roof details -->
+        <path d="M380 300 L820 300" stroke="rgba(200,160,80,.6)" stroke-width="2"/>
+        <path d="M420 240 L780 240" stroke="rgba(200,160,80,.5)" stroke-width="2"/>
+        <!-- temple door glow -->
+        <rect x="550" y="440" width="100" height="140" rx="4" fill="rgba(255,200,80,.15)"/>
+        <ellipse cx="600" cy="450" rx="50" ry="12" fill="rgba(255,200,80,.1)"/>
+        <!-- incense smoke -->
+        <path d="M580 430 Q575 400 582 370 Q588 340 583 310" stroke="rgba(255,255,255,.15)" stroke-width="3" fill="none"/>
+        <path d="M600 440 Q608 410 603 380 Q598 350 605 315" stroke="rgba(255,255,255,.12)" stroke-width="2" fill="none"/>
+        <path d="M620 430 Q625 400 618 370 Q612 340 617 310" stroke="rgba(255,255,255,.1)" stroke-width="2" fill="none"/>
+        <!-- stone steps -->
+        ${[0,1,2,3].map(i=>`<rect x="${440+i*16}" y="${570+i*20}" width="${320-i*32}" height="20" rx="2" fill="rgba(80,60,100,.8)" stroke="rgba(120,90,140,.4)" stroke-width="1"/>`).join('')}
+        <!-- pine trees -->
+        <path d="M150 550 L160 380 L170 550Z" fill="#1a2a1a"/>
+        <path d="M135 480 L160 380 L185 480Z" fill="#1a2a1a"/>
+        <path d="M140 430 L160 360 L180 430Z" fill="#243424"/>
+        <path d="M1020 570 L1032 380 L1044 570Z" fill="#1a2a1a"/>
+        <path d="M1005 490 L1032 380 L1060 490Z" fill="#1a2a1a"/>
+        <!-- mist -->
+        <ellipse cx="600" cy="600" rx="500" ry="60" fill="rgba(180,160,220,.1)"/>
+      </svg>`;
+    }
+  },
+
+  강머리: {
+    particles: {color:'rgba(100,180,255,', size:[2,5], count:22, speed:[6,14]},
+    label:'강머리 (인당수 가는 길)',
+    render(el){
+      el.innerHTML = `<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="river-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0a1a3a"/>
+            <stop offset="40%" stop-color="#1a2a5a"/>
+            <stop offset="100%" stop-color="#2a3a6a"/>
+          </linearGradient>
+          <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0a1830"/>
+            <stop offset="100%" stop-color="#050e20"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#river-sky)"/>
+        <!-- stars sparse -->
+        ${Array.from({length:40},()=>{
+          const x=Math.random()*1200,y=Math.random()*350;
+          return `<circle cx="${x}" cy="${y}" r="${Math.random()+.5}" fill="rgba(255,255,200,${Math.random()*.5+.3})"/>`;
+        }).join('')}
+        <!-- moon reflection -->
+        <circle cx="800" cy="120" r="45" fill="rgba(220,220,180,.85)"/>
+        <!-- water -->
+        <rect x="0" y="450" width="1200" height="250" fill="url(#water)"/>
+        <!-- waves -->
+        ${Array.from({length:8},(_,i)=>{
+          const y=480+i*28;
+          return `<path d="M0 ${y} ${Array.from({length:12},(_,j)=>`Q${j*100+50} ${y-14} ${(j+1)*100} ${y}`).join(' ')} L1200 700 L0 700Z" fill="rgba(20,60,120,${.1+i*.05})"/>`;
+        }).join('')}
+        <!-- moon reflection on water -->
+        <ellipse cx="800" cy="500" rx="30" ry="80" fill="rgba(220,200,120,.15)"/>
+        <!-- ship silhouette -->
+        <path d="M500 420 Q560 410 700 415 Q780 412 840 420 L830 460 Q700 470 560 465 Q510 462 490 455Z" fill="#0a0810"/>
+        <!-- mast -->
+        <line x1="680" y1="420" x2="680" y2="280" stroke="#1a1418" stroke-width="5"/>
+        <line x1="680" y1="310" x2="780" y2="340" stroke="#1a1418" stroke-width="2"/>
+        <!-- sail (furled) -->
+        <path d="M680 290 Q720 300 780 340 Q740 330 700 310Z" fill="rgba(180,160,120,.5)"/>
+        <!-- ship lights -->
+        <circle cx="510" cy="430" r="6" fill="rgba(255,100,50,.6)"/>
+        <circle cx="840" cy="430" r="6" fill="rgba(50,100,255,.6)"/>
+        <!-- shore -->
+        <path d="M0 450 Q100 440 200 445 Q300 448 400 445 L400 700 L0 700Z" fill="#1a1428"/>
+        <path d="M900 450 Q1000 445 1100 448 Q1150 446 1200 445 L1200 700 L900 700Z" fill="#1a1428"/>
+        <!-- reeds -->
+        ${Array.from({length:15},(_,i)=>{
+          const x=i*30+20, h=80+Math.random()*60;
+          return `<line x1="${x}" y1="450" x2="${x+5}" y2="${450-h}" stroke="rgba(100,120,60,.7)" stroke-width="2"/>
+          <ellipse cx="${x+8}" cy="${450-h}" rx="4" ry="12" fill="rgba(100,90,50,.7)"/>`;
+        }).join('')}
+      </svg>`;
+    }
+  },
+
+  인당수: {
+    particles: {color:'rgba(80,150,255,', size:[4,10], count:30, speed:[4,10]},
+    label:'인당수 깊은 곳',
+    render(el){
+      el.innerHTML = `<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="deep" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#0a1840"/>
+            <stop offset="100%" stop-color="#020510"/>
+          </radialGradient>
+          <radialGradient id="glow-center" cx="50%" cy="35%" r="50%">
+            <stop offset="0%" stop-color="rgba(40,100,200,.35)"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#deep)"/>
+        <rect width="1200" height="700" fill="url(#glow-center)"/>
+        <!-- large water ellipse -->
+        <ellipse cx="600" cy="330" rx="560" ry="250" fill="rgba(20,60,140,.22)" stroke="rgba(60,120,220,.12)" stroke-width="2"/>
+        <ellipse cx="600" cy="330" rx="420" ry="180" fill="rgba(30,80,160,.18)"/>
+        <ellipse cx="600" cy="330" rx="280" ry="120" fill="rgba(40,100,180,.14)"/>
+        <!-- floating particles/jellyfish shapes -->
+        ${Array.from({length:12},()=>{
+          const x=Math.random()*1200,y=Math.random()*600;
+          const r=Math.random()*20+8;
+          const o=Math.random()*.15+.05;
+          return `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.6}" fill="rgba(100,180,255,${o})"/>
+          ${Array.from({length:5},(_,i)=>`<line x1="${x+i*r/3-r*.7}" y1="${y+r*.3}" x2="${x+i*r/3-r*.7+Math.random()*6-3}" y2="${y+r*.3+20+Math.random()*20}" stroke="rgba(100,180,255,${o*1.5})" stroke-width=".8"/>`).join('')}`;
+        }).join('')}
+        <!-- seaweed -->
+        ${Array.from({length:18},(_,i)=>{
+          const x=i*68+20, amp=15+Math.random()*15;
+          return `<path d="M${x} 700 Q${x+amp} ${580} ${x} ${500} Q${x-amp} ${420} ${x} ${360}" stroke="rgba(30,120,80,${.3+Math.random()*.2})" stroke-width="${1+Math.random()*2}" fill="none"/>`;
+        }).join('')}
+        <!-- light rays from above -->
+        ${Array.from({length:5},(_,i)=>{
+          const x=200+i*200;
+          return `<path d="M${x} 0 L${x-60} 700 L${x+60} 700 L${x} 0" fill="rgba(100,160,255,.025)"/>`;
+        }).join('')}
+        <!-- small fish silhouettes -->
+        ${Array.from({length:8},()=>{
+          const x=Math.random()*1000+100,y=100+Math.random()*500;
+          return `<path d="M${x} ${y} Q${x+15} ${y-5} ${x+25} ${y} Q${x+15} ${y+5} ${x} ${y} L${x-8} ${y-6} L${x-8} ${y+6} Z" fill="rgba(80,140,200,.25)"/>`;
+        }).join('')}
+      </svg>`;
+    }
+  },
+
+  용궁: {
+    particles: {color:'rgba(120,200,255,', size:[3,8], count:28, speed:[5,12]},
+    label:'수정궁 (용궁)',
+    render(el){
+      el.innerHTML = `<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="palace-bg" cx="50%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#0a1850"/>
+            <stop offset="100%" stop-color="#020818"/>
+          </radialGradient>
+          <radialGradient id="palace-glow" cx="50%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="rgba(60,140,255,.3)"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#palace-bg)"/>
+        <rect width="1200" height="700" fill="url(#palace-glow)"/>
+        <!-- coral pillars -->
+        ${[100,340,580,820,1060].map(x=>`
+          <rect x="${x}" y="100" width="32" height="600" rx="6" fill="rgba(220,80,80,.35)" stroke="rgba(255,120,120,.2)" stroke-width="1"/>
+          <ellipse cx="${x+16}" cy="100" rx="20" ry="8" fill="rgba(240,100,100,.4)"/>
+          <!-- coral branch -->
+          <path d="M${x+16} 200 Q${x-20} 170 ${x-30} 140" stroke="rgba(220,80,80,.4)" stroke-width="3" fill="none"/>
+          <path d="M${x+16} 300 Q${x+50} 270 ${x+60} 240" stroke="rgba(220,80,80,.3)" stroke-width="2" fill="none"/>
+        `).join('')}
+        <!-- large arch -->
+        <path d="M250 700 L250 200 Q600 80 950 200 L950 700" fill="rgba(10,40,100,.4)" stroke="rgba(80,160,255,.3)" stroke-width="2"/>
+        <!-- palace glow portal -->
+        <ellipse cx="600" cy="350" rx="220" ry="160" fill="rgba(40,120,255,.1)" stroke="rgba(80,160,255,.2)" stroke-width="2"/>
+        <ellipse cx="600" cy="350" rx="150" ry="110" fill="rgba(60,140,255,.08)"/>
+        <!-- throne hint -->
+        <path d="M500 500 Q600 460 700 500 L720 600 L480 600Z" fill="rgba(20,60,140,.5)" stroke="rgba(80,160,255,.3)" stroke-width="1"/>
+        <path d="M520 500 Q600 450 680 500 L680 500 Q600 440 520 500Z" fill="rgba(40,80,160,.5)"/>
+        <!-- sea flower decoration -->
+        ${Array.from({length:6},(_,i)=>{
+          const x=150+i*180, y=580+Math.random()*40;
+          const c=['rgba(255,100,150,','rgba(100,220,180,','rgba(180,100,255,'][i%3];
+          return Array.from({length:6},(_,j)=>{
+            const a=j*60*Math.PI/180;
+            return `<ellipse cx="${x+Math.cos(a)*18}" cy="${y+Math.sin(a)*18}" rx="12" ry="6" fill="${c}.3)" transform="rotate(${j*60} ${x} ${y})"/>`;
+          }).join('')+`<circle cx="${x}" cy="${y}" r="8" fill="${c}.5)"/>`;
+        }).join('')}
+        <!-- flowing bubbles -->
+        ${Array.from({length:40},()=>{
+          const x=Math.random()*1200,y=Math.random()*700;
+          const r=Math.random()*5+1;
+          return `<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(150,210,255,.1)" stroke="rgba(150,210,255,.15)" stroke-width=".5"/>`;
+        }).join('')}
+        <!-- light rays -->
+        ${Array.from({length:6},(_,i)=>{
+          const x=100+i*200;
+          return `<path d="M${x} 0 L${x-80} 700 L${x+80} 700Z" fill="rgba(80,160,255,.03)"/>`;
+        }).join('')}
+      </svg>`;
+    }
+  },
+
+  황궁: {
+    particles: {color:'rgba(255,210,80,', size:[2,5], count:16, speed:[10,20]},
+    label:'황궁',
+    render(el){
+      el.innerHTML = `<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="palace-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a0a30"/>
+            <stop offset="50%" stop-color="#3a1a50"/>
+            <stop offset="100%" stop-color="#6a3a20"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#palace-sky)"/>
+        <!-- stars -->
+        ${Array.from({length:60},()=>{
+          const x=Math.random()*1200,y=Math.random()*300;
+          return `<circle cx="${x}" cy="${y}" r="${Math.random()*1.5+.5}" fill="rgba(255,240,200,${Math.random()*.6+.3})"/>`;
+        }).join('')}
+        <!-- imperial palace main hall -->
+        <rect x="150" y="300" width="900" height="300" fill="#4a0808"/>
+        <!-- triple roof tiers -->
+        <path d="M100 300 Q600 210 1100 300 L1100 330 Q600 240 100 330Z" fill="#7a0a0a" stroke="#c8a030" stroke-width="1.5"/>
+        <path d="M200 220 Q600 135 1000 220 L1000 250 Q600 165 200 250Z" fill="#7a0a0a" stroke="#c8a030" stroke-width="1.5"/>
+        <path d="M300 148 Q600 70 900 148 L900 178 Q600 100 300 178Z" fill="#7a0a0a" stroke="#c8a030" stroke-width="1.5"/>
+        <!-- roof decorations (chimiS) -->
+        <path d="M100 300 Q80 280 65 300" stroke="#c8a030" stroke-width="2" fill="none"/>
+        <path d="M1100 300 Q1120 280 1135 300" stroke="#c8a030" stroke-width="2" fill="none"/>
+        <!-- grand doors -->
+        <rect x="480" y="450" width="240" height="150" rx="4" fill="#3a0606"/>
+        <rect x="600" y="450" width="2" height="150" fill="#c8a030"/>
+        <!-- door handle rings -->
+        <circle cx="530" cy="520" r="12" fill="none" stroke="#c8a030" stroke-width="2.5"/>
+        <circle cx="670" cy="520" r="12" fill="none" stroke="#c8a030" stroke-width="2.5"/>
+        <!-- columns -->
+        ${[220,350,470,730,850,980].map(x=>`
+          <rect x="${x}" y="300" width="22" height="300" rx="3" fill="rgba(180,40,20,.8)" stroke="rgba(200,160,50,.4)" stroke-width="1"/>
+        `).join('')}
+        <!-- golden lanterns -->
+        ${[280,450,750,920].map(x=>`
+          <line x1="${x}" y1="215" x2="${x}" y2="290" stroke="#c8a030" stroke-width="1.5"/>
+          <rect x="${x-14}" y="286" width="28" height="40" rx="5" fill="rgba(220,80,30,.7)"/>
+          <circle cx="${x}" cy="306" r="12" fill="rgba(255,200,60,.4)"/>
+        `).join('')}
+        <!-- stone steps -->
+        ${[0,1,2,3,4].map(i=>`<rect x="${200+i*18}" y="${600+i*16}" width="${800-i*36}" height="16" rx="1" fill="rgba(100,80,50,${.5+i*.1})"/>`).join('')}
+        <!-- court yard torches -->
+        <line x1="180" y1="400" x2="180" y2="600" stroke="#5a3a18" stroke-width="5"/>
+        <circle cx="180" cy="395" r="10" fill="rgba(255,150,50,.8)"/>
+        <ellipse cx="180" cy="388" rx="12" ry="16" fill="rgba(255,200,50,.3)"/>
+        <line x1="1020" y1="400" x2="1020" y2="600" stroke="#5a3a18" stroke-width="5"/>
+        <circle cx="1020" cy="395" r="10" fill="rgba(255,150,50,.8)"/>
+        <ellipse cx="1020" cy="388" rx="12" ry="16" fill="rgba(255,200,50,.3)"/>
+        <!-- ground -->
+        <rect x="0" y="680" width="1200" height="20" fill="#2a1808"/>
+      </svg>`;
+    }
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+//  GAME SCRIPT
+// ═══════════════════════════════════════════════════════
+const STATE = { choices:{}, scene:0, line:0, typing:false };
+
+// Each scene: {bg, char, text:[...], choices:[{label,next}], nextScene}
+// nextScene: scene index OR null (ending)
+// choices: if present, shown after last text line
+const SCENES = [
+  // 0: 도입부
+  {
+    bg:'도화동', char:'심청', charVisible:true,
+    text:[
+      "나의 이름은 심청이다. 황주 도화동에서 태어났다.",
+      "아버지 심학규는 앞을 보지 못하는 맹인이고, 어머니 곽씨 부인은 나를 낳은 지 이레도 채 되지 않아 세상을 떠났다.",
+      "아버지는 눈 어두운 몸으로 이 집 저 집을 돌아다니며 동냥젖을 얻어 나를 키웠다.",
+      "세월이 흘러 나는 일곱 살이 되었다. 오늘도 아버지는 지팡이를 짚고 동냥을 나서려 한다."
+    ],
+    choices:[
+      {label:"1-A. \"이젠 내가 나설 차례야.\" 아버지를 대신해 동냥에 나선다.", next:1},
+      {label:"1-B. 나는 아직 일곱 살. 동냥은 아버지가 다니시면 된다.", next:2},
+      {label:"1-C. \"동냥 말고 내 손으로 일감을 찾겠어.\" 품삯 일을 찾아 나선다.", next:3}
+    ]
+  },
+  // 1: 1-A → 장승상부인으로
+  {
+    bg:'도화동', char:'심청', charVisible:true,
+    text:[
+      "\"아버지, 오늘부터는 아버지께서 집을 지키고 계시면, 제가 나서서 밥을 벌어다 드리겠사옵니다.\"",
+      "아버지는 눈물을 흘리며 딸의 손을 꼭 쥔다. 그날부터 심청은 비 오는 날도 눈 오는 날도 쉬지 않고 마을을 돌며 밥을 빈다.",
+      "\"심 봉사 딸의 효성이 지극하다\"는 소문이 온 마을에 자자해진다."
+    ],
+    nextScene: 4 // 장승상 부인
+  },
+  // 2: 1-B → 공양미 300석으로 바로 (장승상부인 없음)
+  {
+    bg:'도화동', char:'심청', charVisible:true,
+    text:[
+      "심청은 아버지의 뒷모습을 바라보다 문을 닫는다.",
+      "세월이 흘러도 심청이 직접 나서는 일은 없다.",
+      "효녀라는 소문은 퍼지지 않고, 장승상 부인도 심청을 눈여겨보지 않는다.",
+      "그러던 어느 날, 공양미 300석 문제가 터졌다..."
+    ],
+    nextScene: 9 // 공양미 300석 제한 버전
+  },
+  // 3: 1-C → 장승상부인으로
+  {
+    bg:'도화동', char:'심청', charVisible:true,
+    text:[
+      "동냥 대신 남의 집 빨래, 나물 다듬기, 길쌈 보조 등 일감을 찾아다닌다.",
+      "돈이 모이는 속도는 느리지만 심청은 스스로 '일하는 사람'으로 마을에 알려진다.",
+      "장승상 부인도 이 소문을 듣고 심청을 불렀다."
+    ],
+    nextScene: 4 // 장승상 부인
+  },
+  // 4: 장승상부인 첫 만남
+  {
+    bg:'장승상댁', char:'장승상부인', charVisible:true,
+    text:[
+      "효성 높은 심청이라는 소문을 들은 장승상 부인이 시비를 보내 심청을 청한다.",
+      "화려한 대문 안으로 들어서니 머리가 반쯤 센 부인이 심청의 손을 잡으며 말한다.",
+      "\"네가 과연 심청이냐? 듣던 말과 같구나. 내 수양딸이 되면 살림도 가르치고 친딸같이 길러 내어 말년 재미 보려 하니, 네 뜻이 어떠하냐?\""
+    ],
+    choices:[
+      {label:"2-A. \"눈 어두우신 아버지를 뉘라서 돌보겠습니까.\" 정중히 사양하고 돌아간다.", next:5},
+      {label:"2-B. \"아버지의 거처를 마련해 주신다면.\" 조건을 달아 수양딸을 자청한다.", next:6},
+      {label:"2-C. 수양딸 대신 '말동무' 계약을 제안한다.", next:7},
+      {label:"2-D. '이러다간 내가 먼저 쓰러지겠다.' 즉시 수양딸을 받아들인다.", next:8}
+    ]
+  },
+  // 5: 2-A → 공양미로
+  {
+    bg:'장승상댁', char:'심청', charVisible:true,
+    text:[
+      "\"부인의 말씀을 좇자 하면 몸은 영화롭고 부귀하겠지만, 눈 어두우신 우리 아버지 음식 공양과 사철 의복 뉘라서 돌보아 드리겠습니까?\"",
+      "부인은 가련하여 등을 어루만지며 말한다. \"효녀로다 네 말이여, 마땅히 그래야지.\"",
+      "부인은 심청을 말리지 못하고 옷감과 양식을 후히 주어 보낸다. 심청과 부인 사이에 모녀의 정이 은근히 싹튼다."
+    ],
+    nextScene: 10 // 공양미 300석 full
+  },
+  // 6: 2-B
+  {
+    bg:'장승상댁', char:'심청', charVisible:true,
+    text:[
+      "\"부인의 수양딸이 되겠나이다. 다만, 홀로 남으실 제 아버지가 평생 먹고살아갈 식솔과 거처를 마련해 주실 것을 부탁드려도 되겠습니까?\"",
+      "부인은 흔쾌히 수락하고 즉시 사람을 시켜 심학규에게 매달 넉넉한 쌀과 수발드는 사람을 붙여준다.",
+      "그러나 심청은 아버지를 '팔아' 자신의 안전을 산 것이라는 죄책감에서 벗어나지 못한다. 밤마다 눈물 흘리는 날들이 계속된다.",
+      "훗날 공양미 300석을 부탁하면, 부인은 차갑게 거절할 것이다..."
+    ],
+    nextScene: 11 // 공양미 300석 (2-B 버전)
+  },
+  // 7: 2-C
+  {
+    bg:'장승상댁', char:'심청', charVisible:true,
+    text:[
+      "\"부인의 수양딸이 되기엔 제 그릇이 부족하나, 자주 댁으로 찾아뵈어 극진히 말동무가 되어드리고 글을 읽어드리겠습니다.\"",
+      "부인은 잠깐 눈을 크게 뜨더니 웃으며 고개를 끄덕인다. \"네 말이 틀린 데 없고 효심이 지극하니 내 그 청을 기꺼이 받아들이마.\"",
+      "심청은 자유도 지키면서 안정적인 수입도 얻는다. 두 사람 사이에는 진심 어린 신뢰가 쌓여간다."
+    ],
+    nextScene: 10 // 공양미 300석 full (신뢰 있음)
+  },
+  // 8: 2-D
+  {
+    bg:'장승상댁', char:'장승상부인', charVisible:true,
+    text:[
+      "지긋지긋한 동냥 생활이 떠오른다. '이러다간 내가 먼저 쓰러지겠다.'",
+      "장승상 댁으로 들어간 심청은 비단옷을 입고 고기반찬을 먹으며 굶주림 없는 삶을 누린다.",
+      "그러나 밤마다 홀로 남겨진 아버지의 환영이 꿈속에 나타난다.",
+      "어느새 심청은 권세 높은 집안의 혼담 자리에 불려 나가기 시작한다. 원치 않는 결혼이지만 감히 거절할 수 없다.",
+      "그리고... 공양미 300석 문제가 터졌다. 하지만 부인은 이미 심청을 수양딸로 귀속시킨 상태다."
+    ],
+    nextScene: 12 // 공양미 300석 (2-D 버전)
+  },
+  // 9: 공양미 300석 — 선택지 제한 (1-B 루트)
+  {
+    bg:'몽운사', char:'아버지', charVisible:true,
+    text:[
+      "아버지가 몽운사 화주승에게 \"공양미 300석을 시주하면 눈을 뜰 것\"이라는 말을 믿고 덜컥 이름을 적어왔다.",
+      "집 안에는 쌀 한 톨 돈 한 푼도 없다. 아버지는 이내 후회하며 울음을 운다.",
+      "장승상 부인과의 인연이 없는 심청. 선택지가 제한된다."
+    ],
+    choices:[
+      {label:"3-A. \"제발 거두어 주십시오.\" 몽운사로 달려가 취소를 읍소한다.", next:13},
+      {label:"3-B. 밤새 울다 결심을 굳힌다. 뱃사람들을 찾아간다.", next:16},
+      {label:"3-C. \"내 손으로 마련하겠다.\" 노동으로 직접 마련하기로 결심한다.", next:15}
+    ]
+  },
+  // 10: 공양미 300석 — full 선택
+  {
+    bg:'몽운사', char:'아버지', charVisible:true,
+    text:[
+      "아버지가 몽운사 화주승에게 \"공양미 300석을 시주하면 눈을 뜰 것\"이라는 말을 믿고 덜컥 이름을 적어왔다.",
+      "집 안에는 쌀 한 톨 돈 한 푼도 없다. 아버지는 이내 후회하며 울음을 운다.",
+      "심청은 깊은 고민에 빠진다."
+    ],
+    choices:[
+      {label:"3-A. \"제발 거두어 주십시오.\" 몽운사로 달려가 취소를 읍소한다.", next:13},
+      {label:"3-B. 밤새 울다 결심을 굳힌다. 뱃사람들을 찾아간다.", next:16},
+      {label:"3-C. \"내 손으로 마련하겠다.\" 노동으로 직접 마련하기로 결심한다.", next:15},
+      {label:"3-D. \"부인이라면 도와주실지도.\" 장승상 부인에게 사정을 털어놓는다.", next:14}
+    ]
+  },
+  // 11: 공양미 300석 (2-B 루트 → 부인 거절)
+  {
+    bg:'몽운사', char:'아버지', charVisible:true,
+    text:[
+      "아버지가 공양미 300석을 약조했다. 심청은 장승상 부인을 찾아가지만...",
+      "부인이 차갑게 거절한다. \"이미 아비에게 평생 거처를 주었는데 또 300석이라니, 내 호의도 여기까지다.\"",
+      "결국 뱃사람을 찾아가는 길 외에는 없다."
+    ],
+    nextScene: 16
+  },
+  // 12: 공양미 300석 (2-D 루트)
+  {
+    bg:'장승상댁', char:'장승상부인', charVisible:true,
+    text:[
+      "공양미 300석 문제가 터졌다. 심청은 부인에게 용기를 내어 말한다.",
+      "하지만 부인은 이미 심청을 귀속시킨 상태. 공양미를 내어줄 이유가 없다.",
+      "심청은 선택해야 한다."
+    ],
+    choices:[
+      {label:"장승상 댁을 탈출해 몰래 뱃사람을 찾아간다.", next:16},
+      {label:"\"감히 거절할 수 없다.\" 원치 않는 정략결혼 속에 남는다.", next:'ending_arranged'}
+    ]
+  },
+  // 13: 3-A (취소 읍소) → 결말
+  {
+    bg:'몽운사', char:'심청', charVisible:true,
+    text:[
+      "심청은 날이 밝자마자 몽운사로 달려가 화주승 앞에 무릎을 꿇는다.",
+      "\"저희 부친이 눈이 어두워 앞뒤를 가리지 못하고 허언을 한 것이니 제발 거두어 주십시오.\"",
+      "눈물 가득한 효심과 꾀죄죄한 행색을 본 스님은 크게 탄식하며 장부에 적힌 이름을 지워준다.",
+      "아버지는 눈을 뜨지 못한다. 게다가 스스로 약조를 어겼다는 죄책감에 평생 시달린다.",
+      "두 사람은 가난하지만 함께 소박한 여생을 보낸다."
+    ],
+    nextScene: 'ending_together'
+  },
+  // 14: 3-D 장승상부인 → 분기
+  {
+    bg:'장승상댁', char:'장승상부인', charVisible:true,
+    text:[
+      "심청은 찾아가 무릎을 꿇는다. \"부인, 아버지께서 공양미 300석을 약조하셨습니다.\"",
+      "1-A 또는 2-C 선택 루트라면... 부인이 기꺼이 300석을 내어준다.",
+      "\"그래, 네가 그간 쌓은 정이 있으니 내 기꺼이 내어주마.\"",
+      "아버지는 눈을 뜨고, 심청은 인당수에 빠지지 않는다."
+    ],
+    nextScene: 'ending_quiet'
+  },
+  // 15: 3-C (노동)
+  {
+    bg:'도화동', char:'심청', charVisible:true,
+    text:[
+      "'내 몸을 팔 순 없다. 몸이 부서지더라도 내 손으로 벌어 갚으리라.'",
+      "밤낮으로 길쌈을 하고 이웃집 품팔이를 한다. 300석은 상상을 초월하는 거금이다.",
+      "그러나 끝내 버텨낸다. 뛰어난 바느질 솜씨와 성실함이 소문이 나 개성 상단의 행수 눈에 띈다.",
+      "10년의 세월이 걸렸지만 아버지는 눈을 뜨고 심청은 당당한 거상(巨商)으로 거듭난다."
+    ],
+    nextScene: 'ending_merchant'
+  },
+  // 16: 3-B → 인당수
+  {
+    bg:'강머리', char:'뱃사람', charVisible:true,
+    text:[
+      "심청은 귀덕어미를 통해 남경 뱃사람들이 인당수 제물로 처녀를 산다는 소식을 듣는다.",
+      "밤새 울다가 결심을 굳힌다. 공양미 300석을 대가로 자신의 몸을 팔고, 그 쌀을 몽운사로 보낸다.",
+      "강머리에 다다르니 배는 이미 준비되어 있다. 아버지를 동네 사람에게 붙들게 하고 왔지만, 아버지의 울음소리가 등 뒤에서 멀어진다."
+    ],
+    choices:[
+      {label:"4-A. \"비나이다, 명천은 감동하사 아비 눈을 밝게 띄워 주옵소서.\" 물에 뛰어든다.", next:17},
+      {label:"4-B. \"나는 집에 가겠소.\" 막판에 마음이 흔들려 되돌아가겠다고 한다.", next:18},
+      {label:"4-C. 부인의 목소리가 귓가에 맴돈다. 마지막으로 장승상 부인에게 달려간다.", next:19}
+    ]
+  },
+  // 17: 4-A → 인당수
+  {
+    bg:'인당수', char:'심청', charVisible:true,
+    text:[
+      "심청은 두 손을 합장하고 하늘을 향해 빈다.",
+      "\"비나이다, 하느님 전에 비나이다. 심청이 죽는 일은 추호라도 섧지 아니하여도, 병든 아버지 깊은 한을 풀려하고 이 죽음을 당하오니, 명천은 감동하사 어두운 아비 눈을 밝게 띄워 주옵소서.\"",
+      "치마폭을 뒤집어쓰고 종종걸음으로 물에 뛰어든다.",
+      "인당수의 차가운 물결이 심청을 감쌌다. 잠시 뒤, 눈앞에 찬란한 빛이 펼쳐지며 용궁의 문이 열렸다."
+    ],
+    nextScene: 20 // 바다 갈림길
+  },
+  // 18: 4-B → 돌아감
+  {
+    bg:'강머리', char:'심청', charVisible:true,
+    text:[
+      "막상 눈앞에 검은 물이 넘실거리자 심청은 주저앉는다. 인생이 주마등처럼 스친다.",
+      "\"이보시오 선인네들, 나는 집에 가겠소. 공양미 300석은 다른 방법으로 마련하겠소.\"",
+      "뱃사람들이 묵묵히 허락한다. 심청은 다시 선택에 서게 된다."
+    ],
+    choices:[
+      {label:"노동으로 300석을 마련한다. \"내 손으로 해내겠다.\"", next:15},
+      {label:"\"부인이라면.\" 장승상 부인에게 달려간다.", next:14}
+    ]
+  },
+  // 19: 4-C → 장승상부인에게 달려감
+  {
+    bg:'장승상댁', char:'장승상부인', charVisible:true,
+    text:[
+      "뱃머리에 서 있다가 부인의 목소리가 귓가에 맴도는 것 같다. \"나는 너를 자식으로 알았는데.\"",
+      "심청은 뱃사람들에게 잠깐 기다려달라고 하고 달려간다.",
+      "\"부인, 제가 수양딸이 되겠습니다. 대신 공양미 300석만 내어주십시오.\"",
+      "부인이 기뻐하며 받아들인다. 심청은 인당수에 빠지지 않는다.",
+      "아버지의 개안 여부는 불확실하지만, 심청은 살아남는다."
+    ],
+    nextScene: 'ending_quiet'
+  },
+  // 20: 바다 갈림길
+  {
+    bg:'인당수', char:'심청', charVisible:true,
+    text:[
+      "차가운 물이 심청을 감싼다. 의식이 흐려진다...",
+      "그 순간 심청은 선택에 선다."
+    ],
+    choices:[
+      {label:"5-A. \"나는 살고 싶어!\" 발버둥을 친다.", next:21},
+      {label:"5-B. '아버지가 눈을 뜬다면, 내 목숨쯤이야.' 삶을 내려놓는다.", next:'ending_death'}
+    ]
+  },
+  // 21: 5-A → 용궁
+  {
+    bg:'용궁', char:'용왕', charVisible:true,
+    text:[
+      "용왕이 보고 감동하여 심청을 구해준다.",
+      "옥황상제의 명으로 용왕이 심청을 건져 수정궁으로 모셔들였다.",
+      "선녀들의 시중을 받으며 지내던 어느 날, 죽어 광한전 옥진부인이 된 어머니 곽씨와 감격스러운 상면을 한다.",
+      "그리고 옥황상제가 다시 명을 내린다. \"심소저가 혼인할 기한이 되었으니 인당수로 돌려보내라.\""
+    ],
+    choices:[
+      {label:"6-A. \"어머니, 아버지가 보고 싶습니다.\" 연꽃 속에 들어 지상으로 돌아간다.", next:22},
+      {label:"6-B. \"저는 희생의 도구였을 뿐입니다.\" 용왕을 설득해 용궁에 머무른다.", next:'ending_palace'},
+      {label:"6-C. \"아버지의 눈을 먼저 고쳐주신다면.\" 돌아가되 조건을 건다.", next:23}
+    ]
+  },
+  // 22: 6-A → 황궁
+  {
+    bg:'용궁', char:'곽씨부인', charVisible:true,
+    text:[
+      "심청은 눈물로 어머니에게 작별을 고한다.",
+      "\"어머니, 아버지가 보고 싶습니다. 돌아가겠습니다.\"",
+      "곽씨 부인이 축복을 내리며 연꽃에 심청을 눕힌다. 꽃봉오리가 인당수에 떠오른다."
+    ],
+    nextScene: 24 // 일곱 번째 갈림길
+  },
+  // 23: 6-C → 황궁
+  {
+    bg:'용궁', char:'심청', charVisible:true,
+    text:[
+      "\"돌아가겠습니다. 다만, 아버지의 눈을 먼저 고쳐주신다면 더 기쁘게 떠날 수 있겠습니다.\"",
+      "용왕은 감동하지만, 개인의 개안은 자신의 권능 밖이라 어쩔 수 없다고 고개를 젓는다.",
+      "심청은 그 마음만 받고 연꽃 속에 들어 지상으로 향한다."
+    ],
+    nextScene: 24 // 일곱 번째 갈림길
+  },
+  // 24: 일곱 번째 갈림길
+  {
+    bg:'황궁', char:'황제', charVisible:true,
+    text:[
+      "연꽃 속에서 나온 심청은 황제의 황후가 되었다.",
+      "부귀영화를 누리지만 늘 마음 한켠에 아버지 걱정이 가득하다.",
+      "황제가 묻는다. \"무슨 근심이 있소?\" 심청은 사정을 털어놓는다.",
+      "황제는 기꺼이 돕겠다고 한다."
+    ],
+    choices:[
+      {label:"7-A. \"천하 맹인을 모두 모아 잔치를 열어 주옵소서.\" 잔치를 청한다.", next:25},
+      {label:"7-B. \"한 사람만 찾으면 됩니다.\" 심학규만을 찾는 공고를 전국에 내린다.", next:26},
+      {label:"7-C. \"언젠가 운명으로 만날 날이 있겠지요.\" 운명에 맡기고 기다린다.", next:27},
+      {label:"7-D. \"제가 직접 사람을 보내겠습니다.\" 비밀리에 사람을 보내 아버지를 돕는다.", next:28}
+    ]
+  },
+  // 25: 7-A 전개
+  {
+    bg:'황궁', char:'심청', charVisible:true,
+    text:[
+      "심청이 황제에게 아뢴다. \"천하 맹인을 모두 모아 잔치를 하옵소서. 그들의 한을 풀어주시고, 그 가운데 저의 아버님을 찾을 수 있을 것이니이다.\"",
+      "황제가 크게 칭찬하며 명을 내린다. 전국 맹인들이 모여든다.",
+      "여러 날이 지나도 아버지는 보이지 않는다. 잔치 마지막 날, 명단에 들지 못한 맹인 하나가 우두커니 서 있다.",
+      "심청은 달려가 아버지를 끌어안는다. 그 순간 딱지 떨어지는 소리와 함께 아버지의 두 눈이 열린다.",
+      "그 자리의 모든 맹인의 눈이 일시에 밝아진다.",
+      "심학규는 부원군으로 봉해지고, 안씨 맹인은 정렬부인으로, 장승상 부인에게는 후한 재물이 내려진다. 도화동 백성들은 부역을 면제받는다."
+    ],
+    nextScene: 'final'
+  },
+  // 26: 7-B 전개
+  {
+    bg:'황궁', char:'심청', charVisible:true,
+    text:[
+      "심청이 황제에게 조심스럽게 청한다. \"맹인 잔치를 열기보다, 전국의 관리들에게 명을 내려 맹인 심학규 한 사람만을 찾아주실 수 없겠습니까? 저의 아버지가 눈도 보이지 않는 몸으로 떠돌고 있을 생각을 하니 밤에도 잠이 오지 않습니다.\"",
+      "황제가 명을 내린다. 심봉사는 뺑덕어미와 함께 다니던 중 서울에서 심학규를 찾는다는 소문을 듣고 향한다.",
+      "뺑덕어미는 눈치 빠르게 헤어지지 않고 함께 온다. 심봉사는 심청과 재회하고 눈을 뜬다.",
+      "뺑덕어미는 심봉사를 그나마 돌봐왔다는 이유로 재물을 받아 사라진다. 심봉사는 안씨 맹인을 만날 기회가 없었다.",
+      "아버지를 찾았고 눈도 떴다. 하지만 세상의 모든 맹인이 눈을 뜨는 기적은 일어나지 않는다."
+    ],
+    nextScene: 'final'
+  },
+  // 27: 7-C 전개
+  {
+    bg:'황궁', char:'심청', charVisible:true,
+    text:[
+      "심청은 마음을 고쳐먹는다. \"언젠가 아버지와 운명으로 만날 날이 있겠지요. 기다리겠습니다.\"",
+      "심봉사는 어쨌든 서울 구경을 하러 올라온다. 뺑덕어미는 황봉사에게 가고, 심봉사는 안씨 맹인을 만나 새 가정을 꾼다.",
+      "두 사람은 눈을 뜨지 못한 채로 서로 아끼며 소박하게 살아간다.",
+      "심청은 아버지를 그리워하지만, 황후로서 나라를 다스리며 자식들을 사랑으로 키운다.",
+      "아버지와 끝내 재회하지 못한 채 이야기는 끝난다.",
+      "— 이것이 나쁜 결말인가?"
+    ],
+    nextScene: 'final'
+  },
+  // 28: 7-D 전개
+  {
+    bg:'황궁', char:'심청', charVisible:true,
+    text:[
+      "심청은 눈먼 아버지가 사기를 당할까 우려해 비밀리에 사람을 보내 그를 구출한다.",
+      "황실 자금으로 아버지를 치료하고 도화동에 호화로운 생활을 마련해 주지만, 아버지가 충격받지 않도록 신분을 숨긴 채 선행으로 위장한다.",
+      "그러나 비밀리에 황실 자금을 썼다는 이유로 정적들에게 '역모'라는 누명을 쓴 심청은 결국 사약을 받는다.",
+      "\"황실의 법도가 엄중하니 내 목숨으로 그 죄를 청산하겠노라. 허나 하늘에 맹세코 내 뜻은 오직 하나뿐이었으니,\"",
+      "\"역모를 꾀한 자의 추악한 마음이 아니라 아비의 눈을 밝히고 싶었던 자식의 오랜 염원이었을 뿐이다.\"",
+      "심학규는 자신이 누리는 호사가 딸의 목숨값인 줄도 모른 채, 매년 인당수를 바라보며 죽은 딸을 그리워할 뿐이다."
+    ],
+    nextScene: 'final'
+  }
+];
+
+const ENDINGS = {
+  ending_palace: {
+    title:"용궁에 남다",
+    lines:[
+      "심청은 무릎을 꿇고 용왕에게 청한다.",
+      "\"저는 혼인할 생각이 없습니다. 지상에서 저는 희생의 도구였을 뿐입니다. 어머니가 계신 이곳에서 제 삶을 살고 싶습니다.\"",
+      "용왕이 결국 수락한다. 심청은 어머니 곽씨와 함께 용궁에서 살아간다.",
+      "아버지는 눈을 뜨지 못한 채 지상에서 심청의 옷을 붙들고 운다.",
+      "심청은 가끔 어머니와 아버지 이야기를 나누며 그리움과 안도 사이에서 살아간다.",
+      "— 이것이 베드엔딩인가?"
+    ],
+    bg:'용궁', char:'심청'
+  },
+  ending_together: {
+    title:"함께하는 소박한 삶",
+    lines:[
+      "눈물 가득한 효심과 꾀죄죄한 행색을 본 스님은 크게 탄식하며 장부에 적힌 이름을 지워준다.",
+      "아버지는 눈을 뜨지 못한다. 스스로 약조를 어겼다는 죄책감에 평생 시달린다.",
+      "두 사람은 가난하지만 함께 소박한 여생을 보낸다.",
+      "인당수도 용궁도 황후도 없는, 조용하고 따뜻한 이야기."
+    ],
+    bg:'도화동', char:'심청'
+  },
+  ending_quiet: {
+    title:"조용하고 따뜻한 결말",
+    lines:[
+      "부인이 기꺼이 공양미 300석을 내어준다.",
+      "아버지는 눈을 뜬다. 심청은 인당수에 빠지지 않는다.",
+      "용궁도 황후도 없는, 소박하지만 진심 어린 결말이다.",
+      "심청은 아버지 곁에서 평범하지만 행복한 삶을 보낸다."
+    ],
+    bg:'도화동', char:'심청'
+  },
+  ending_merchant: {
+    title:"거상이 된 심청",
+    lines:[
+      "'내 몸을 팔 순 없다. 몸이 부서지더라도 내 손으로 벌어 갚으리라.'",
+      "10년의 세월이 걸렸지만 아버지는 눈을 뜨고, 심청은 당당한 거상(巨商)으로 거듭난다.",
+      "인당수도 용궁도 없었다. 그러나 심청은 스스로의 힘으로 운명을 바꾸었다."
+    ],
+    bg:'도화동', char:'심청'
+  },
+  ending_death: {
+    title:"심청, 잠들다",
+    lines:[
+      "'아버지가 눈을 뜬다면, 내 목숨쯤이야.'",
+      "심청은 차가운 물 속에서 눈을 감는다.",
+      "아버지도 끝내 눈을 뜨지 못한다.",
+      "인당수는 조용했다."
+    ],
+    bg:'인당수', char:'심청'
+  },
+  ending_arranged: {
+    title:"정략결혼 속에 남다",
+    lines:[
+      "심청은 원치 않는 결혼 속에 남는다.",
+      "아버지는 소식도 모른 채 어딘가를 떠돌고 있다.",
+      "심청은 비단옷을 입고 고기반찬을 먹지만, 마음속 빈자리는 채워지지 않는다.",
+      "— 이것이 행복인가?"
+    ],
+    bg:'장승상댁', char:'심청'
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+//  ENGINE
+// ═══════════════════════════════════════════════════════
+let currentScene = null;
+let lineIndex = 0;
+let typing = false;
+let typeInterval = null;
+let ptlTimer = null;
+// track if we're in an ending scene (uses ENDINGS data not SCENES)
+let endingKey = null;
+let endingLineIndex = 0;
+
+const $game = document.getElementById('game');
+const $bg = document.getElementById('bg');
+const $ptl = document.getElementById('ptl');
+const $sceneLabel = document.getElementById('scene-label');
+const $charWrap = document.getElementById('char-wrap');
+const $charSvg = document.getElementById('char-svg');
+const $charName = document.getElementById('char-name');
+const $dlgText = document.getElementById('dlg-text');
+const $dlgContinue = document.getElementById('dlg-continue');
+const $choices = document.getElementById('choices');
+const $finalBtns = document.getElementById('final-btns');
+
+function setChar(charKey, visible) {
+  if (!visible || !charKey) {
+    $charWrap.style.opacity = '0';
+    return;
+  }
+  const c = CHARS[charKey];
+  if (!c) { $charWrap.style.opacity = '0'; return; }
+  $charSvg.innerHTML = c.svg.replace(/<svg[^>]*>/, '').replace('</svg>','');
+  $charSvg.style.filter = `drop-shadow(0 0 22px ${c.color}66)`;
+  $charName.textContent = c.name;
+  $charName.style.borderColor = c.color + '66';
+  $charWrap.style.opacity = '1';
+  $charWrap.style.animation = 'none';
+  void $charWrap.offsetWidth;
+  $charWrap.style.animation = 'charIn .5s ease both';
+}
+
+function setBackground(bgKey) {
+  const bg = BG[bgKey];
+  if (!bg) return;
+  $bg.innerHTML = '';
+  bg.render($bg);
+  $sceneLabel.textContent = bg.label;
+  startParticles(bg.particles);
+}
+
+function startParticles(cfg) {
+  clearInterval(ptlTimer);
+  $ptl.innerHTML = '';
+  function spawn() {
+    if ($ptl.children.length > cfg.count) return;
+    const el = document.createElement('div');
+    el.className = 'pt';
+    const sz = cfg.size[0] + Math.random() * (cfg.size[1] - cfg.size[0]);
+    const spd = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
+    el.style.cssText = `
+      width:${sz}px;height:${sz}px;
+      left:${Math.random()*100}%;
+      bottom:-${sz}px;
+      background:${cfg.color}${(Math.random()*.5+.2).toFixed(2)});
+      animation:floatUp ${spd}s linear forwards;
+    `;
+    $ptl.appendChild(el);
+    setTimeout(()=>el.remove(), spd*1000);
+  }
+  ptlTimer = setInterval(spawn, 600);
+}
+
+function typeText(text, onDone) {
+  $dlgText.textContent = '';
+  $dlgContinue.style.display = 'none';
+  typing = true;
+  let i = 0;
+  clearInterval(typeInterval);
+  typeInterval = setInterval(() => {
+    $dlgText.textContent += text[i++];
+    if (i >= text.length) {
+      clearInterval(typeInterval);
+      typing = false;
+      if (onDone) onDone();
+      else $dlgContinue.style.display = '';
+    }
+  }, 38);
+}
+
+function showScene(sceneIndex) {
+  if (sceneIndex === 'final') {
+    showFinal();
+    return;
+  }
+  if (typeof sceneIndex === 'string') {
+    // It's an ending key
+    startEnding(sceneIndex);
+    return;
+  }
+  endingKey = null;
+  currentScene = SCENES[sceneIndex];
+  lineIndex = 0;
+  $choices.innerHTML = '';
+  $choices.classList.add('hidden');
+  $finalBtns.classList.add('hidden');
+
+  setBackground(currentScene.bg);
+  setChar(currentScene.char, currentScene.charVisible !== false);
+  showLine();
+}
+
+function showLine() {
+  const lines = currentScene.text;
+  if (lineIndex >= lines.length) {
+    if (currentScene.choices) {
+      showChoices();
+    } else if (currentScene.nextScene !== undefined) {
+      $dlgContinue.style.display = '';
+      $dlgContinue.textContent = '▼ 클릭하여 계속';
+    }
+    return;
+  }
+  typeText(lines[lineIndex]);
+  lineIndex++;
+}
+
+function showChoices() {
+  $dlgContinue.style.display = 'none';
+  $choices.innerHTML = '';
+  $choices.classList.remove('hidden');
+  currentScene.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = c.label;
+    btn.style.animationDelay = `${i*0.08}s`;
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      $choices.classList.add('hidden');
+      showScene(c.next);
+    });
+    $choices.appendChild(btn);
+  });
+}
+
+// Ending: plays lines like a scene, then shows final buttons
+function startEnding(key) {
+  const e = ENDINGS[key];
+  if (!e) return;
+  endingKey = key;
+  endingLineIndex = 0;
+  $choices.classList.add('hidden');
+  $finalBtns.classList.add('hidden');
+  setBackground(e.bg);
+  setChar(e.char, true);
+  showEndingLine();
+}
+
+function showEndingLine() {
+  const e = ENDINGS[endingKey];
+  if (endingLineIndex >= e.lines.length) {
+    showFinal();
+    return;
+  }
+  const isLast = endingLineIndex === e.lines.length - 1;
+  typeText(e.lines[endingLineIndex], isLast ? showFinal : null);
+  endingLineIndex++;
+}
+
+function showFinal() {
+  $dlgContinue.style.display = 'none';
+  $finalBtns.classList.remove('hidden');
+}
+
+$game.addEventListener('click', () => {
+  if (!$finalBtns.classList.contains('hidden')) return;
+  if ($choices && !$choices.classList.contains('hidden')) return;
+  if (typing) {
+    clearInterval(typeInterval);
+    typing = false;
+    if (endingKey) {
+      $dlgText.textContent = ENDINGS[endingKey].lines[endingLineIndex-1];
+      const isLast = endingLineIndex >= ENDINGS[endingKey].lines.length;
+      if (isLast) showFinal();
+      else $dlgContinue.style.display = '';
+    } else {
+      $dlgText.textContent = currentScene.text[lineIndex-1];
+      $dlgContinue.style.display = '';
+    }
+    return;
+  }
+  if (endingKey) {
+    showEndingLine();
+    return;
+  }
+  if (lineIndex < currentScene.text.length) {
+    showLine();
+  } else if (currentScene.choices) {
+    showChoices();
+  } else if (currentScene.nextScene !== undefined) {
+    showScene(currentScene.nextScene);
+  }
+});
+
+document.getElementById('btn-restart').addEventListener('click', e => {
+  e.stopPropagation();
+  endingKey = null;
+  showScene(0);
+});
+document.getElementById('btn-again').addEventListener('click', e => {
+  e.stopPropagation();
+  endingKey = null;
+  $finalBtns.classList.add('hidden');
+  showScene(0);
+});
+document.getElementById('btn-quit').addEventListener('click', e => {
+  e.stopPropagation();
+  window.close();
+  // fallback: show a soft message if window.close() is blocked
+  $dlgText.textContent = "이야기가 끝났습니다. 창을 닫아 종료하세요.";
+  $dlgContinue.style.display = 'none';
+  $finalBtns.classList.add('hidden');
+});
+
+// add CSS float animation
+const style = document.createElement('style');
+style.textContent = `@keyframes floatUp{0%{transform:translateY(0) scale(1);opacity:0}10%{opacity:.8}90%{opacity:.4}100%{transform:translateY(-105vh) scale(.4);opacity:0}}`;
+document.head.appendChild(style);
+
+// start
+showScene(0);
+</script>
+</body>
+</html>
